@@ -49,3 +49,8 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+data/
+backend/data/
+**/data/db/
+

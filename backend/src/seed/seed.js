@@ -59,14 +59,14 @@ const seedData = async () => {
 
   // 1. Create Demo Users
   console.log('[Seed] Creating Users...');
-  const userPasswordHash = await bcrypt.hash('User@123', 10);
-  const doctorPasswordHash = await bcrypt.hash('Doctor@123', 10);
+  const userPassword = 'User@123';
+  const doctorPassword = 'Doctor@123';
 
   // Demo User (Patient)
   const demoUser = await User.create({
     name: 'Rahul Verma',
     email: 'user@nirogcare.com',
-    password: userPasswordHash,
+    password: userPassword,
     role: 'user',
     phone: '+91 93112 91653',
     dob: '1992-08-14',
@@ -84,7 +84,7 @@ const seedData = async () => {
   const demoDoctorUser = await User.create({
     name: 'Tanu Sharma',
     email: 'doctor@nirogcare.com',
-    password: doctorPasswordHash,
+    password: doctorPassword,
     role: 'partner',
     phone: '+91 98111 22334',
     city: 'New Delhi',
@@ -210,7 +210,7 @@ const seedData = async () => {
     const userDoc = await User.create({
       name: d.name,
       email: d.email,
-      password: doctorPasswordHash,
+      password: doctorPassword,
       role: 'partner',
       phone: '+91 98' + Math.floor(10000000 + Math.random() * 90000000),
       city: 'New Delhi',
@@ -249,7 +249,7 @@ const seedData = async () => {
     const pUser = await User.create({
       name: p.name,
       email: p.email,
-      password: userPasswordHash,
+      password: userPassword,
       role: 'user',
       phone: p.phone,
       gender: p.gender,
