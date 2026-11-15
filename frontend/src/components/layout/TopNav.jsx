@@ -258,9 +258,9 @@ const TopNav = ({ title, showBack = false, onBack }) => {
               className="flex items-center gap-2 p-1 pl-2 rounded-xl hover:bg-slate-100 transition-colors"
             >
               <img
-                src={user?.avatar || (isPartner ? doctor?.photo : null) || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80'}
+                src={(isPartner ? (doctor?.photo || user?.avatar) : (user?.avatar || doctor?.photo)) || 'https://images.unsplash.com/photo-1594824813627-2c55bdfcfc6b?auto=format&fit=crop&w=100&q=80'}
                 alt={user?.name || 'User'}
-                className="w-8 h-8 rounded-full object-cover border border-slate-200"
+                className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
               />
               <div className="text-left hidden lg:block">
                 <span className="text-xs font-semibold text-slate-800 block leading-tight">

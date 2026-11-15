@@ -67,13 +67,18 @@ const CartDrawer = () => {
 
     setSubmitting(true);
     try {
-      const itemsPayload = cartItems.map((item) => ({
-        product: item.product._id,
-        name: item.product.name,
-        price: item.product.price,
-        quantity: item.quantity,
-        image: item.product.image
-      }));
+      const itemsPayload = cartItems.map((item) => {
+        const rawId = item.product._id || '';
+        const cleanProductId = rawId.endsWith('-generic') ? rawId.replace('-generic', '') : rawId;
+        return {
+          product: cleanProductId,
+          name: item.product.name,
+          price: item.product.price,
+          quantity: item.quantity,
+          image: item.product.image,
+          isGeneric: Boolean(item.product.isGeneric || rawId.endsWith('-generic'))
+        };
+      });
 
       const res = await api.post('/orders', {
         items: itemsPayload,

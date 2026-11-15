@@ -484,6 +484,8 @@ const MedicinesPage = ({ defaultCategory }) => {
                     const genericProductCopy = {
                       ...selectedProduct,
                       _id: selectedProduct._id + '-generic',
+                      originalProductId: selectedProduct._id,
+                      isGeneric: true,
                       name: selectedProduct.generic.name,
                       price: selectedProduct.generic.price,
                       mrp: selectedProduct.price

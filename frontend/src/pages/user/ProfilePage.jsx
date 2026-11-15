@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 
 const ProfilePage = () => {
   const navigate = useNavigate();
-  const { user, updateUser } = useAuth();
+  const { user, doctor, updateUser } = useAuth();
 
   const [formData, setFormData] = useState({
     name: user?.name || '',
@@ -84,9 +84,9 @@ const ProfilePage = () => {
         <div className="flex items-center gap-5 pb-6 border-b border-slate-100">
           <div className="relative">
             <img
-              src={user?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
+              src={user?.avatar || (user?.role === 'partner' ? doctor?.photo : null) || 'https://images.unsplash.com/photo-1594824813627-2c55bdfcfc6b?auto=format&fit=crop&w=150&q=80'}
               alt={user?.name}
-              className="w-20 h-20 rounded-full object-cover border-2 border-teal-500 shadow-md"
+              className="w-20 h-20 rounded-full object-cover border-2 border-teal-500 shadow-md shrink-0"
             />
             <label
               htmlFor="avatar-input"

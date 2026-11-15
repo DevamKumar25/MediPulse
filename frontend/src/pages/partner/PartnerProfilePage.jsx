@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 
 const PartnerProfilePage = () => {
   const navigate = useNavigate();
-  const { user, doctor, updateDoctor } = useAuth();
+  const { user, doctor, updateDoctor, updateUser } = useAuth();
 
   const [formData, setFormData] = useState({
     speciality: doctor?.speciality || 'General Physician',
@@ -39,7 +39,11 @@ const PartnerProfilePage = () => {
     try {
       const res = await api.put('/doctors/me/profile', formData);
       if (res.data.success) {
-        updateDoctor(res.data.data);
+        const docData = res.data.data.doctor || res.data.data;
+        updateDoctor(docData);
+        if (res.data.data.user) {
+          updateUser(res.data.data.user);
+        }
         toast.success('Doctor profile updated successfully');
       }
     } catch (err) {

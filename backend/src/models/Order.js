@@ -8,7 +8,8 @@ const orderItemSchema = new mongoose.Schema({
   name: { type: String, required: true },
   price: { type: Number, required: true },
   quantity: { type: Number, required: true, default: 1 },
-  image: { type: String }
+  image: { type: String },
+  isGeneric: { type: Boolean, default: false }
 }, { _id: false });
 
 const orderSchema = new mongoose.Schema({

@@ -90,6 +90,10 @@ exports.login = asyncHandler(async (req, res) => {
   let doctorProfile = null;
   if (user.role === 'partner') {
     doctorProfile = await Doctor.findOne({ user: user._id });
+    if (doctorProfile?.photo && user.avatar !== doctorProfile.photo) {
+      user.avatar = doctorProfile.photo;
+      await User.findByIdAndUpdate(user._id, { avatar: doctorProfile.photo });
+    }
   }
 
   const token = generateToken(user._id);
@@ -112,6 +116,10 @@ exports.getMe = asyncHandler(async (req, res) => {
   let doctorProfile = null;
   if (user.role === 'partner') {
     doctorProfile = await Doctor.findOne({ user: user._id });
+    if (doctorProfile?.photo && user.avatar !== doctorProfile.photo) {
+      user.avatar = doctorProfile.photo;
+      await User.findByIdAndUpdate(user._id, { avatar: doctorProfile.photo });
+    }
   }
 
   return successResponse(res, {

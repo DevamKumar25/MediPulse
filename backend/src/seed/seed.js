@@ -18,22 +18,24 @@ const Coupon = require('../models/Coupon');
 const Faq = require('../models/Faq');
 const MedicineMaster = require('../models/MedicineMaster');
 
-const seedData = async () => {
-  const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/nirogcare';
-  console.log(`[Seed] Connecting to MongoDB: ${uri.replace(/\/\/[^:]+:[^@]+@/, '//***:***@')}`);
+const seedData = async (isCli = false) => {
+  if (isCli) {
+    const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/nirogcare';
+    console.log(`[Seed] Connecting to MongoDB: ${uri.replace(/\/\/[^:]+:[^@]+@/, '//***:***@')}`);
 
-  try {
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
-  } catch (err) {
-    console.warn(`[Seed] Direct connection failed: ${err.message}. Trying embedded mongo fallback for offline seeding...`);
     try {
-      const { MongoMemoryServer } = require('mongodb-memory-server');
-      const mongod = await MongoMemoryServer.create({ instance: { dbName: 'nirogcare' } });
-      await mongoose.connect(mongod.getUri());
-      console.log(`[Seed] Connected to embedded MongoDB for testing!`);
-    } catch (memErr) {
-      console.error(`[Seed] Could not connect to any MongoDB instance. Ensure MongoDB is running.`);
-      process.exit(1);
+      await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+    } catch (err) {
+      console.warn(`[Seed] Direct connection failed: ${err.message}. Trying embedded mongo fallback for offline seeding...`);
+      try {
+        const { MongoMemoryServer } = require('mongodb-memory-server');
+        const mongod = await MongoMemoryServer.create({ instance: { dbName: 'nirogcare' } });
+        await mongoose.connect(mongod.getUri());
+        console.log(`[Seed] Connected to embedded MongoDB for testing!`);
+      } catch (memErr) {
+        console.error(`[Seed] Could not connect to any MongoDB instance. Ensure MongoDB is running.`);
+        process.exit(1);
+      }
     }
   }
 
@@ -1304,11 +1306,17 @@ const seedData = async () => {
   console.log('   Password: Doctor@123');
   console.log('========================================================');
 
-  await mongoose.disconnect();
-  process.exit(0);
+  if (isCli) {
+    await mongoose.disconnect();
+    process.exit(0);
+  }
 };
 
-seedData().catch((err) => {
-  console.error('[Seed] Error seeding database:', err);
-  process.exit(1);
-});
+if (require.main === module) {
+  seedData(true).catch((err) => {
+    console.error('[Seed] Error seeding database:', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { seedData };

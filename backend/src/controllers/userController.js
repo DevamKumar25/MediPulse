@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Doctor = require('../models/Doctor');
 const asyncHandler = require('../utils/asyncHandler');
 const { successResponse, errorResponse } = require('../utils/response');
 
@@ -61,7 +62,16 @@ exports.uploadAvatar = asyncHandler(async (req, res) => {
     { new: true }
   );
 
-  return successResponse(res, { avatar: avatarUrl, user: updatedUser }, 'Avatar updated successfully');
+  let updatedDoctor = null;
+  if (req.user.role === 'partner') {
+    updatedDoctor = await Doctor.findOneAndUpdate(
+      { user: req.user._id },
+      { photo: avatarUrl },
+      { new: true }
+    );
+  }
+
+  return successResponse(res, { avatar: avatarUrl, user: updatedUser, doctor: updatedDoctor }, 'Avatar updated successfully');
 });
 
 // @desc    Join Nirog Care membership

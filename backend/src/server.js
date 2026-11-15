@@ -125,6 +125,16 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
   try {
     await connectDB();
+
+    // Auto-seed demo data if database is empty (e.g. fresh MongoDB or embedded offline instance)
+    const User = require('./models/User');
+    const userCount = await User.countDocuments();
+    if (userCount === 0) {
+      console.log('[Startup] Database is empty. Auto-seeding initial demo data...');
+      const { seedData } = require('./seed/seed');
+      await seedData(false);
+    }
+
     server.listen(PORT, () => {
       console.log(`===============================================`);
       console.log(`🚀 Nirog Care Server running on port ${PORT}`);

@@ -86,10 +86,16 @@ export const AuthProvider = ({ children }) => {
 
   const updateUser = (updatedUser) => {
     setUser(updatedUser);
+    if (updatedUser?.avatar) {
+      setDoctor((prev) => (prev ? { ...prev, photo: updatedUser.avatar } : prev));
+    }
   };
 
   const updateDoctor = (updatedDoctor) => {
     setDoctor(updatedDoctor);
+    if (updatedDoctor?.photo) {
+      setUser((prev) => (prev ? { ...prev, avatar: updatedDoctor.photo } : prev));
+    }
   };
 
   const joinMembership = async () => {

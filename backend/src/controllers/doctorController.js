@@ -1,4 +1,5 @@
 const Doctor = require('../models/Doctor');
+const User = require('../models/User');
 const Appointment = require('../models/Appointment');
 const asyncHandler = require('../utils/asyncHandler');
 const { successResponse, errorResponse } = require('../utils/response');
@@ -87,13 +88,23 @@ exports.updateMyDoctorProfile = asyncHandler(async (req, res) => {
     }
   });
 
+  // If photo is updated, synchronize user avatar as well
+  let updatedUser = null;
+  if (updateData.photo !== undefined) {
+    updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { avatar: updateData.photo },
+      { new: true }
+    );
+  }
+
   const doctor = await Doctor.findOneAndUpdate(
     { user: req.user._id },
     { $set: updateData },
     { new: true, runValidators: true }
   ).populate('user', 'name email phone avatar city');
 
-  return successResponse(res, doctor, 'Doctor profile updated successfully');
+  return successResponse(res, { doctor, user: updatedUser || doctor.user }, 'Doctor profile updated successfully');
 });
 
 // @desc    Update consultation fees (OPD, Video, Emergency)
