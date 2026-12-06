@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🏥 Nirog Care — Full-Stack Healthcare Platform (MERN + Socket.io)
 
 > **"Your Health, Our Priority"**  
@@ -366,3 +367,7 @@ Socket.io connects on handshake with JWT authorization and assigns clients to ro
 ## 🛡️ License
 
 This project is built for assignment and evaluation purposes. All rights reserved.
+=======
+# MediPulse
+To communicate between patents and doctors easily.
+>>>>>>> 67dfe03d7d58aa15a18cf156901b5043e3537508
