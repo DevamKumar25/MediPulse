@@ -1,9 +1,18 @@
-const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const Notification = require('../models/Notification');
 const asyncHandler = require('../utils/asyncHandler');
 const { successResponse, errorResponse } = require('../utils/response');
 const { emitToUser } = require('../sockets/socket');
+const {
+  OrderValidationError,
+  buildPricedItems,
+  reserveStock,
+  releaseReserved,
+  restoreStockForOrder
+} = require('../services/orderService');
+
+const ALLOWED_PAYMENT_METHODS = ['COD', 'Online Mock'];
+const ORDER_STATUSES = ['placed', 'processing', 'shipped', 'delivered', 'cancelled'];
 
 // @desc    Create a new order from cart
 // @route   POST /api/orders
@@ -11,53 +20,52 @@ const { emitToUser } = require('../sockets/socket');
 exports.createOrder = asyncHandler(async (req, res) => {
   const { items, address, paymentMethod = 'COD' } = req.body;
 
-  if (!items || !Array.isArray(items) || items.length === 0) {
-    return errorResponse(res, 'Cart is empty', 400);
-  }
-
   if (!address || !address.fullName || !address.street || !address.pincode) {
     return errorResponse(res, 'Please provide complete delivery address', 400);
   }
 
-  // Sanitize items (clean synthetic generic product IDs to prevent BSON ObjectId casting errors)
-  const sanitizedItems = items.map(item => {
-    let prodId = item.product;
-    const isGeneric = Boolean(item.isGeneric || (typeof prodId === 'string' && prodId.endsWith('-generic')));
-    if (typeof prodId === 'string' && prodId.endsWith('-generic')) {
-      prodId = prodId.replace('-generic', '');
-    }
-    const isValid = prodId && mongoose.Types.ObjectId.isValid(prodId);
-    return {
-      ...item,
-      product: isValid ? new mongoose.Types.ObjectId(prodId) : undefined,
-      isGeneric
-    };
-  });
+  if (!ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) {
+    return errorResponse(res, 'Unsupported payment method', 400);
+  }
 
-  let mrpTotal = 0;
-  let subtotal = 0;
+  const safeAddress = {
+    fullName: String(address.fullName).trim(),
+    phone: String(address.phone || '').trim(),
+    street: String(address.street).trim(),
+    city: String(address.city || 'New Delhi').trim(),
+    pincode: String(address.pincode).trim()
+  };
 
-    sanitizedItems.forEach(item => {
-      const qty = item.quantity || 1;
-      subtotal += item.price * qty;
-      mrpTotal += (item.mrp || Math.round(item.price * 1.22)) * qty;
-    });
+  let pricedItems;
+  let reserved = [];
+  let order;
+  let total;
 
+  try {
+    // 1. Price everything from the DB. Client-supplied price/mrp/name are ignored.
+    //    Also enforces prescriptionRequired and generic availability.
+    const priced = await buildPricedItems(items);
+    pricedItems = priced.items;
+
+    const { subtotal, mrpTotal } = priced;
     const discount = Math.max(0, mrpTotal - subtotal);
-    // Member benefit: extra 5% discount
-    const isMember = Boolean(req.user.isMember);
-    const memberDiscount = isMember ? Math.round(subtotal * 0.05) : 0;
+    // Member benefit: extra 5% discount (membership flag comes from the DB user, not the request)
+    const memberDiscount = req.user.isMember ? Math.round(subtotal * 0.05) : 0;
     const delivery = 0; // Free Delivery for all!
-    const total = Math.max(0, subtotal - memberDiscount + delivery);
+    total = Math.max(0, subtotal - memberDiscount + delivery);
 
+    // 2. Atomically reserve stock (conditional $inc, rolled back on any failure)
+    reserved = await reserveStock(pricedItems);
+
+    // 3. Persist the order; if this fails, give the stock back
     const count = await Order.countDocuments();
     const orderNo = 'ORD-' + (10001 + count);
 
-    const order = await Order.create({
+    order = await Order.create({
       orderNo,
       user: req.user._id,
-      items: sanitizedItems,
-      address,
+      items: pricedItems,
+      address: safeAddress,
       totals: {
         mrp: mrpTotal,
         discount,
@@ -70,6 +78,15 @@ exports.createOrder = asyncHandler(async (req, res) => {
       isPaid: paymentMethod === 'Online Mock',
       orderType: 'standard'
     });
+  } catch (err) {
+    if (reserved.length > 0) {
+      await releaseReserved(reserved);
+    }
+    if (err instanceof OrderValidationError) {
+      return errorResponse(res, err.message, err.statusCode);
+    }
+    throw err;
+  }
 
     // Notify user
     const notification = await Notification.create({
@@ -182,11 +199,31 @@ exports.createOrder = asyncHandler(async (req, res) => {
       return errorResponse(res, 'Order not found', 404);
     }
 
+    if (!ORDER_STATUSES.includes(status)) {
+      return errorResponse(res, 'Invalid order status', 400);
+    }
+
+    // Stock was released on cancellation, so a cancelled order cannot be revived,
+    // and a delivered order cannot be cancelled (that would be a return/refund flow).
+    if (order.status === 'cancelled' && status !== 'cancelled') {
+      return errorResponse(res, 'A cancelled order cannot be reopened', 409);
+    }
+    if (order.status === 'delivered' && status === 'cancelled') {
+      return errorResponse(res, 'A delivered order cannot be cancelled', 409);
+    }
+
+    const becomingCancelled = status === 'cancelled' && order.status !== 'cancelled';
+
     order.status = status;
     if (status === 'delivered') {
       order.isPaid = true;
     }
     await order.save();
+
+    // Give reserved stock back exactly once, when the order transitions into cancelled
+    if (becomingCancelled) {
+      await restoreStockForOrder(order);
+    }
 
     const notification = await Notification.create({
       recipient: order.user,
