@@ -178,8 +178,8 @@ Click the **One-Click Demo Credentials** buttons on `/login` to auto-fill:
 
 | Role | Email | Password | Description |
 | :--- | :--- | :--- | :--- |
-| **Patient** | `user@nirogcare.com` | `User@123` | Patient demo account with pre-seeded appointments, vitals, prescriptions, and family members. |
-| **Doctor (Partner)** | `doctor@nirogcare.com` | `Doctor@123` | Dr. Tanu Sharma (MBBS, MD - General Physician) with live appointments, fee toggles, and patients. |
+| **Patient** | `user@nirogcare.com` | `Clinic#482916` | Patient demo account with pre-seeded appointments, vitals, prescriptions, and family members. |
+| **Doctor (Partner)** | `doctor@nirogcare.com` | `Pulse#847291` | Dr. Tanu Sharma (MBBS, MD - General Physician) with live appointments, fee toggles, and patients. |
 
 ---
 
@@ -189,7 +189,9 @@ Click the **One-Click Demo Credentials** buttons on `/login` to auto-fill:
 ```ini
 PORT=5000
 MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/nirogcare?retryWrites=true&w=majority
-JWT_SECRET=nirogcare_secret_jwt_key_super_secure_2026_dev
+JWT_SECRET=change_this_to_a_long_random_secret
+ACCESS_TOKEN_EXPIRY=15m
+REFRESH_TOKEN_EXPIRY=5d
 CLIENT_URL=http://localhost:5173
 NODE_ENV=development
 ```
