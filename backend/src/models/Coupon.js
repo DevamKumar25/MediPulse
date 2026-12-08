@@ -31,6 +31,20 @@ const couponSchema = new mongoose.Schema({
   isActive: {
     type: Boolean,
     default: true
+  },
+  // null / undefined = unlimited global uses
+  usageLimit: {
+    type: Number,
+    default: null
+  },
+  usedCount: {
+    type: Number,
+    default: 0
+  },
+  // How many times a single user may redeem this code (default 1)
+  perUserLimit: {
+    type: Number,
+    default: 1
   }
 }, {
   timestamps: true

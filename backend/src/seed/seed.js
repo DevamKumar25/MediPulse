@@ -15,6 +15,7 @@ const Vital = require('../models/Vital');
 const MedicalFile = require('../models/MedicalFile');
 const Notification = require('../models/Notification');
 const Coupon = require('../models/Coupon');
+const CouponRedemption = require('../models/CouponRedemption');
 const Faq = require('../models/Faq');
 const MedicineMaster = require('../models/MedicineMaster');
 
@@ -54,6 +55,7 @@ const seedData = async (isCli = false) => {
     MedicalFile.deleteMany({}),
     Notification.deleteMany({}),
     Coupon.deleteMany({}),
+    CouponRedemption.deleteMany({}),
     Faq.deleteMany({}),
     MedicineMaster.deleteMany({})
   ]);
@@ -1256,10 +1258,10 @@ const seedData = async (isCli = false) => {
   // Coupons
   console.log('[Seed] Creating Coupons...');
   const couponsData = [
-    { code: 'NIROG18', discountPercent: 18, minOrderValue: 499, maxDiscount: 350, description: 'Flat 18% OFF on all prescription and OTC medicines' },
-    { code: 'HEALTHCARE50', discountPercent: 50, minOrderValue: 1499, maxDiscount: 500, description: 'Mega 50% discount on comprehensive preventive lab packages' },
-    { code: 'FIRSTCARE', discountPercent: 20, minOrderValue: 299, maxDiscount: 200, description: 'Welcome offer: 20% discount on your first order' },
-    { code: 'AYURVEDA15', discountPercent: 15, minOrderValue: 399, maxDiscount: 150, description: 'Extra 15% discount on all Ayurvedic & herbal wellness products' }
+    { code: 'NIROG18', discountPercent: 18, minOrderValue: 499, maxDiscount: 350, perUserLimit: 5, description: 'Flat 18% OFF on all prescription and OTC medicines' },
+    { code: 'HEALTHCARE50', discountPercent: 50, minOrderValue: 1499, maxDiscount: 500, perUserLimit: 3, description: 'Mega 50% discount on comprehensive preventive lab packages' },
+    { code: 'FIRSTCARE', discountPercent: 20, minOrderValue: 299, maxDiscount: 200, perUserLimit: 1, description: 'Welcome offer: 20% discount on your first order' },
+    { code: 'AYURVEDA15', discountPercent: 15, minOrderValue: 399, maxDiscount: 150, perUserLimit: 5, description: 'Extra 15% discount on all Ayurvedic & herbal wellness products' }
   ];
   await Coupon.insertMany(couponsData);
 

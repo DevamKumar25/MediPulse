@@ -38,8 +38,15 @@ const orderSchema = new mongoose.Schema({
     mrp: { type: Number, default: 0 },
     discount: { type: Number, default: 0 },
     memberDiscount: { type: Number, default: 0 },
+    couponDiscount: { type: Number, default: 0 },
     delivery: { type: Number, default: 0 },
     total: { type: Number, default: 0 }
+  },
+  // Snapshot of the coupon actually charged — never trust client discount numbers
+  coupon: {
+    code: { type: String, default: '' },
+    discountPercent: { type: Number, default: 0 },
+    discountAmount: { type: Number, default: 0 }
   },
   status: {
     type: String,
