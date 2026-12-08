@@ -23,8 +23,14 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: [true, 'Password is required'],
-    minlength: 6,
+    minlength: [12, 'Password must be at least 12 characters'],
+    maxlength: [128, 'Password must be at most 128 characters'],
     select: false
+  },
+  status: {
+    type: String,
+    enum: ['active', 'disabled', 'deleted'],
+    default: 'active'
   },
   phone: {
     type: String,

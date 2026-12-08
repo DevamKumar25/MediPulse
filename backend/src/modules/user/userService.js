@@ -1,6 +1,8 @@
 const User = require('../../models/User');
 const Doctor = require('../../models/Doctor');
+const UserSession = require('../../models/UserSession');
 const ServiceError = require('../../utils/serviceError');
+const { validatePassword } = require('../../utils/passwordValidator');
 
 const updateProfile = async (userId, body) => {
   const allowedFields = ['name', 'phone', 'dob', 'gender', 'bloodGroup', 'city', 'language', 'notificationPreferences'];
@@ -30,8 +32,18 @@ const changePassword = async (userId, currentPassword, newPassword) => {
     throw new ServiceError('Current password does not match', 400);
   }
 
+  const passwordCheck = validatePassword(newPassword, {
+    email: user.email,
+    name: user.name,
+    phone: user.phone
+  });
+  if (!passwordCheck.isValid) {
+    throw new ServiceError(passwordCheck.errors[0], 400, 'WEAK_PASSWORD');
+  }
+
   user.password = newPassword;
   await user.save();
+  await UserSession.updateMany({ user: userId, isActive: true }, { isActive: false });
 };
 
 const uploadAvatar = async (userId, role, avatarUrl) => {

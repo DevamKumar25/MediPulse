@@ -1,41 +1,89 @@
-const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Doctor = require('../models/Doctor');
+const UserSession = require('../models/UserSession');
+const { verifyToken } = require('../utils/jwt');
 const { errorResponse } = require('../utils/response');
 
-const protect = async (req, res, next) => {
-  let token;
+const authFailure = (message, code) => {
+  const error = new Error(message);
+  error.statusCode = 401;
+  error.code = code;
+  return error;
+};
 
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith('Bearer')
-  ) {
-    token = req.headers.authorization.split(' ')[1];
-  }
-
+const authenticateToken = async (token) => {
   if (!token) {
-    return errorResponse(res, 'Not authorized to access this route. No token provided.', 401);
+    throw authFailure('Not authorized to access this route. No token provided.', 'NO_TOKEN');
   }
+
+  let decoded;
+  try {
+    decoded = verifyToken(token);
+  } catch (err) {
+    if (err.message && err.message.includes('JWT_SECRET')) {
+      console.error(err.message);
+    }
+    throw authFailure('Not authorized to access this route. Invalid token.', 'INVALID_TOKEN');
+  }
+
+  if (!decoded?.id || !decoded?.sid || decoded.typ !== 'access' || !mongoose.isValidObjectId(decoded.sid)) {
+    throw authFailure('Not authorized to access this route. Invalid token.', 'INVALID_TOKEN');
+  }
+
+  const user = await User.findById(decoded.id);
+  if (!user) {
+    throw authFailure('No user found with this id', 'NO_USER');
+  }
+
+  const status = user.status || 'active';
+  if (status !== 'active') {
+    await UserSession.updateMany({ user: user._id, isActive: true }, { isActive: false });
+    const code = status === 'deleted' ? 'ACCOUNT_DELETED' : 'ACCOUNT_DISABLED';
+    throw authFailure('This account is disabled.', code);
+  }
+
+  const session = await UserSession.findOne({
+    _id: decoded.sid,
+    user: user._id,
+    isActive: true
+  });
+
+  if (!session || session.expiresAt <= new Date()) {
+    throw authFailure(
+      'Session terminated. Please sign in again.',
+      'SESSION_TERMINATED'
+    );
+  }
+
+  UserSession.updateOne({ _id: session._id }, { lastActivity: new Date() }).catch(() => {});
+
+  let doctor = null;
+  if (user.role === 'partner') {
+    doctor = await Doctor.findOne({ user: user._id });
+  }
+
+  return { user, doctor, session };
+};
+
+const protect = async (req, res, next) => {
+  const header = req.headers.authorization;
+  const token = header && header.startsWith('Bearer ') ? header.split(' ')[1] : null;
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'nirogcare_secret_jwt_key_super_secure_2026_dev');
-    
-    const user = await User.findById(decoded.id);
-    if (!user) {
-      return errorResponse(res, 'No user found with this id', 401);
-    }
-
-    req.user = user;
-
-    // If user is a partner/doctor, attach doctor profile if available
-    if (user.role === 'partner') {
-      const doctor = await Doctor.findOne({ user: user._id });
-      req.doctor = doctor;
-    }
-
+    const auth = await authenticateToken(token);
+    req.user = auth.user;
+    req.doctor = auth.doctor;
+    req.sessionId = auth.session._id;
     next();
   } catch (err) {
-    return errorResponse(res, 'Not authorized to access this route. Invalid token.', 401);
+    return errorResponse(
+      res,
+      err.message || 'Not authorized to access this route. Invalid token.',
+      err.statusCode || 401,
+      null,
+      err.code || 'INVALID_TOKEN'
+    );
   }
 };
 
@@ -48,4 +96,4 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { protect, authorize };
+module.exports = { protect, authorize, authenticateToken };

@@ -1,7 +1,5 @@
 const socketIO = require('socket.io');
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
-const Doctor = require('../models/Doctor');
+const { authenticateToken } = require('../middleware/auth');
 
 let io = null;
 
@@ -18,23 +16,10 @@ const initSocket = (server) => {
   io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth?.token || socket.handshake.headers?.authorization?.split(' ')[1];
-      if (!token) {
-        return next(new Error('Authentication token missing'));
-      }
-
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'nirogcare_secret_jwt_key_super_secure_2026_dev');
-      const user = await User.findById(decoded.id);
-      if (!user) {
-        return next(new Error('User not found'));
-      }
-
-      socket.user = user;
-
-      if (user.role === 'partner') {
-        const doctor = await Doctor.findOne({ user: user._id });
-        if (doctor) {
-          socket.doctor = doctor;
-        }
+      const auth = await authenticateToken(token);
+      socket.user = auth.user;
+      if (auth.doctor) {
+        socket.doctor = auth.doctor;
       }
 
       next();

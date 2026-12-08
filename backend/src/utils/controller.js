@@ -12,11 +12,11 @@ const ServiceError = require('./serviceError');
 const send = (action) =>
   asyncHandler(async (req, res) => {
     try {
-      const result = await action(req);
+      const result = await action(req, res);
       return successResponse(res, result.data, result.message, result.statusCode);
     } catch (err) {
       if (err instanceof ServiceError) {
-        return errorResponse(res, err.message, err.statusCode);
+        return errorResponse(res, err.message, err.statusCode, null, err.code);
       }
       throw err;
     }

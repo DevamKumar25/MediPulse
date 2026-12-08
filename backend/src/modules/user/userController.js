@@ -1,6 +1,7 @@
 const userService = require('./userService');
 const ServiceError = require('../../utils/serviceError');
 const { send } = require('../../utils/controller');
+const { clearRefreshCookie } = require('../../utils/authCookie');
 
 // @desc    Update user profile
 // @route   PUT /api/users/profile
@@ -13,9 +14,10 @@ exports.updateProfile = send(async (req) => {
 // @desc    Change password
 // @route   PUT /api/users/password
 // @access  Private
-exports.changePassword = send(async (req) => {
+exports.changePassword = send(async (req, res) => {
   const { currentPassword, newPassword } = req.body;
   await userService.changePassword(req.user._id, currentPassword, newPassword);
+  clearRefreshCookie(res);
   return { data: null, message: 'Password changed successfully' };
 });
 

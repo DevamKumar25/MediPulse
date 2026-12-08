@@ -63,8 +63,8 @@ const seedData = async (isCli = false) => {
 
   // 1. Create Demo Users
   console.log('[Seed] Creating Users...');
-  const userPassword = 'User@123';
-  const doctorPassword = 'Doctor@123';
+  const userPassword = 'Clinic#482916';
+  const doctorPassword = 'Pulse#847291';
 
   // Demo User (Patient)
   const demoUser = await User.create({
@@ -1301,11 +1301,11 @@ const seedData = async (isCli = false) => {
   console.log('========================================================');
   console.log('👤 Demo User (Patient):');
   console.log('   Email:    user@nirogcare.com');
-  console.log('   Password: User@123');
+  console.log('   Password: Clinic#482916');
   console.log('--------------------------------------------------------');
   console.log('🩺 Demo Partner (Doctor):');
   console.log('   Email:    doctor@nirogcare.com');
-  console.log('   Password: Doctor@123');
+  console.log('   Password: Pulse#847291');
   console.log('========================================================');
 
   if (isCli) {

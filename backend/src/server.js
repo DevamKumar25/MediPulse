@@ -12,6 +12,11 @@ initSocket(server);
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
+  if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+    console.error('JWT_SECRET is required in production');
+    process.exit(1);
+  }
+
   try {
     await connectDB();
 
