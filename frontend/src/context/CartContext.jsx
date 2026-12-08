@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from './AuthContext';
+import api from '../api/axios';
 
 const CartContext = createContext();
 
@@ -15,7 +16,9 @@ export const CartProvider = ({ children }) => {
     }
   });
 
+  // Server-validated coupon snapshot only (code + rates from POST /coupons/apply)
   const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponApplying, setCouponApplying] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   useEffect(() => {
@@ -60,7 +63,6 @@ export const CartProvider = ({ children }) => {
     localStorage.removeItem('nirog_cart');
   };
 
-  // Calculations
   const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
   const subtotal = cartItems.reduce((acc, item) => {
@@ -74,28 +76,75 @@ export const CartProvider = ({ children }) => {
 
   const regularDiscount = Math.max(0, mrpTotal - subtotal);
 
-  // Extra 5% savings for Nirog Care members
   const isMember = Boolean(user?.isMember);
   const memberDiscount = isMember ? Math.round(subtotal * 0.05) : 0;
 
-  // Coupon discount
+  // Preview discount from server rates — final charge is recomputed on the server at checkout
   let couponDiscount = 0;
-  if (appliedCoupon) {
-    const rawDisc = Math.round((subtotal * appliedCoupon.discountPercent) / 100);
-    couponDiscount = appliedCoupon.maxDiscount ? Math.min(rawDisc, appliedCoupon.maxDiscount) : rawDisc;
+  if (appliedCoupon && subtotal >= (appliedCoupon.minOrderValue || 0)) {
+    const rawDisc = Math.round((subtotal * (appliedCoupon.discountPercent || 0)) / 100);
+    couponDiscount =
+      appliedCoupon.maxDiscount != null
+        ? Math.min(rawDisc, appliedCoupon.maxDiscount)
+        : rawDisc;
   }
 
-  const deliveryFee = 0; // FREE Delivery across all orders!
+  const deliveryFee = 0;
   const finalTotal = Math.max(0, subtotal - memberDiscount - couponDiscount + deliveryFee);
 
-  const applyCoupon = (coupon) => {
-    if (subtotal < (coupon.minOrderValue || 0)) {
-      toast.error(`Minimum order value of ₹${coupon.minOrderValue} required for this coupon`);
+  /**
+   * Validates the code with the backend. Accepts a string code or an object with `.code`.
+   * Never trusts client-invented discountPercent.
+   */
+  const applyCoupon = async (codeOrCoupon) => {
+    const code =
+      typeof codeOrCoupon === 'string'
+        ? codeOrCoupon.trim()
+        : String(codeOrCoupon?.code || '').trim();
+
+    if (!code) {
+      toast.error('Please enter a coupon code');
       return false;
     }
-    setAppliedCoupon(coupon);
-    toast.success(`Coupon ${coupon.code} applied successfully!`);
-    return true;
+
+    if (!user) {
+      toast.error('Please log in to apply a coupon');
+      return false;
+    }
+
+    if (cartItems.length === 0) {
+      toast.error('Add items to your cart before applying a coupon');
+      return false;
+    }
+
+    setCouponApplying(true);
+    try {
+      const res = await api.post('/coupons/apply', {
+        code,
+        orderAmount: subtotal
+      });
+
+      if (!res.data?.success) {
+        toast.error(res.data?.message || 'Could not apply coupon');
+        return false;
+      }
+
+      const data = res.data.data;
+      setAppliedCoupon({
+        code: data.code,
+        discountPercent: data.discountPercent,
+        discountAmount: data.discountAmount,
+        maxDiscount: data.maxDiscount,
+        minOrderValue: data.minOrderValue
+      });
+      toast.success(`Coupon ${data.code} applied — you save ₹${data.discountAmount}`);
+      return true;
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Invalid coupon code');
+      return false;
+    } finally {
+      setCouponApplying(false);
+    }
   };
 
   const removeCoupon = () => {
@@ -119,6 +168,7 @@ export const CartProvider = ({ children }) => {
         isMember,
         appliedCoupon,
         couponDiscount,
+        couponApplying,
         applyCoupon,
         removeCoupon,
         deliveryFee,

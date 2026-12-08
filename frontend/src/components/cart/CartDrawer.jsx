@@ -21,6 +21,7 @@ const CartDrawer = () => {
     isMember,
     appliedCoupon,
     couponDiscount,
+    couponApplying,
     applyCoupon,
     removeCoupon,
     total,
@@ -45,17 +46,11 @@ const CartDrawer = () => {
 
   if (!isCartOpen) return null;
 
-  const handleApplyCoupon = (e) => {
+  const handleApplyCoupon = async (e) => {
     e.preventDefault();
-    if (!couponCode.trim()) return;
-    const testCoupon = {
-      code: couponCode.toUpperCase().trim(),
-      discountPercent: couponCode.toUpperCase().includes('50') ? 50 : 18,
-      minOrderValue: 200,
-      maxDiscount: 350
-    };
-    applyCoupon(testCoupon);
-    setCouponCode('');
+    if (!couponCode.trim() || couponApplying) return;
+    const ok = await applyCoupon(couponCode);
+    if (ok) setCouponCode('');
   };
 
   const handleCheckout = async (e) => {
@@ -80,14 +75,22 @@ const CartDrawer = () => {
         };
       });
 
+      // Only the coupon CODE is sent — server recomputes discount from DB
       const res = await api.post('/orders', {
         items: itemsPayload,
         address,
-        paymentMethod
+        paymentMethod,
+        ...(appliedCoupon?.code ? { couponCode: appliedCoupon.code } : {})
       });
 
       if (res.data.success) {
-        toast.success('Order placed successfully! Delivery tracking initiated.');
+        const charged = res.data.data?.totals?.total;
+        const saved = res.data.data?.totals?.couponDiscount || 0;
+        toast.success(
+          saved > 0
+            ? `Order placed! Coupon saved ₹${saved}. Charged ₹${charged}.`
+            : 'Order placed successfully! Delivery tracking initiated.'
+        );
         clearCart();
         setIsCheckingOut(false);
         setIsCartOpen(false);
@@ -219,31 +222,40 @@ const CartDrawer = () => {
                       onChange={(e) => setCouponCode(e.target.value)}
                       containerClassName="flex-1"
                       className="py-1.5 text-xs"
+                      disabled={couponApplying}
                     />
-                    <Button type="submit" variant="outline" size="sm" className="shrink-0">
-                      Apply
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                      disabled={couponApplying || !couponCode.trim()}
+                    >
+                      {couponApplying ? 'Checking…' : 'Apply'}
                     </Button>
                   </form>
                 )}
               </div>
 
-              {/* Quick coupons chip suggestion */}
+              {/* Quick coupons — codes only; rates come from POST /coupons/apply */}
               {!appliedCoupon && (
                 <div className="flex flex-wrap gap-1.5 text-[10px]">
                   <span className="text-slate-400 py-0.5">Popular:</span>
                   <button
                     type="button"
-                    onClick={() => applyCoupon({ code: 'NIROG18', discountPercent: 18, minOrderValue: 200, maxDiscount: 350 })}
-                    className="bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 px-2 py-0.5 rounded-lg border border-slate-200"
+                    disabled={couponApplying}
+                    onClick={() => applyCoupon('NIROG18')}
+                    className="bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 px-2 py-0.5 rounded-lg border border-slate-200 disabled:opacity-50"
                   >
-                    NIROG18 (18% OFF)
+                    NIROG18
                   </button>
                   <button
                     type="button"
-                    onClick={() => applyCoupon({ code: 'HEALTHCARE50', discountPercent: 50, minOrderValue: 500, maxDiscount: 500 })}
-                    className="bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 px-2 py-0.5 rounded-lg border border-slate-200"
+                    disabled={couponApplying}
+                    onClick={() => applyCoupon('HEALTHCARE50')}
+                    className="bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 px-2 py-0.5 rounded-lg border border-slate-200 disabled:opacity-50"
                   >
-                    HEALTHCARE50 (50% OFF)
+                    HEALTHCARE50
                   </button>
                 </div>
               )}

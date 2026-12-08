@@ -35,9 +35,10 @@ const OffersPage = () => {
     setTimeout(() => setCopiedCode(''), 3000);
   };
 
-  const handleApply = (coupon) => {
-    applyCoupon(coupon);
-    setIsCartOpen(true);
+  const handleApply = async (coupon) => {
+    // Pass code only — CartContext validates against POST /api/coupons/apply
+    const ok = await applyCoupon(coupon.code);
+    if (ok) setIsCartOpen(true);
   };
 
   return (
