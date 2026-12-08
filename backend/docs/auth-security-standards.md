@@ -1,92 +1,172 @@
-# Auth controls to adopt
+# Authentication flow
 
 **Product:** Nirog Care (MediPulse)  
 **Last updated:** 2026-12-08  
-**Status:** The six "Adopt now" controls are implemented. Forced password change and temporary passwords stay deferred.  
-**Based on:** current JWT login in this repo, compared with a production session-and-password standard
+**Status:** Current architecture
 
-This app already hashes passwords with bcrypt (cost 10), hides the hash from API responses, checks role from the database on each request, and rate-limits login and register. The items below are the controls from that standard that close the remaining gaps.
+Sign-in is a short-lived access token plus a server session. The browser keeps the access token in memory. The refresh token lives in an `HttpOnly` cookie named `nirog_refresh`. Every protected call checks the token signature, the user row, and that session.
 
----
-
-## Adopt now
-
-### 1. Revocable server session
-
-Today a JWT lasts 30 days and logout only deletes it in the browser. A copied token keeps working until it expires. Password change does not cut off other devices.
-
-Add a `user_sessions` row on login with a session id (`sid`) inside the token. On every protected request, reject the call when that row is missing or `is_active` is false (`SESSION_TERMINATED`). Logout, “log out all devices”, password change, and a disabled account all set the row inactive. The signature can still be valid; the session check is what makes the token die.
-
-### 2. Short access token and a separate refresh token
-
-A 30-day bearer token in `localStorage` is a long theft window. Issue an access token of about 15 minutes (`ACCESS_TOKEN_EXPIRY`) and a refresh token of a few days (`REFRESH_TOKEN_EXPIRY`). `POST /auth/refresh` checks the refresh token against the session row, then mints a new access token and updates `last_activity`. The API keeps accepting `Authorization: Bearer`.
-
-Prefer storing the refresh token in an `HttpOnly`, `Secure`, `SameSite` cookie so page scripts cannot read it. The access token can stay in memory for the open tab.
-
-### 3. Password strength, one shared checker
-
-The User model only requires 6 characters. Add one `passwordValidator` and call it from register and change-password, with the user’s email, name, and phone:
-
-| Rule | Requirement |
-|---|---|
-| Length | At least 12 characters, at most 128 |
-| Blocklist | Reject `password`, `admin`, `qwerty`, `welcome`, and the product name |
-| Personal data | Reject the email prefix, the phone number (including 6+ digit pieces), and name parts of 3+ characters |
-
-Composition rules (upper, lower, digit, symbol) are optional extra friction. Length plus a blocklist matches current NIST guidance more closely than a symbol checklist. The settings screen should use the same rules before submit. Plaintext passwords stay out of logs, cache, and responses.
-
-### 4. Disabled and deleted accounts
-
-`protect` only checks that the user row exists. Add a status (`active`, `disabled`, `deleted`). A non-active user gets `401` even when the JWT signature is valid, and their sessions are marked inactive.
-
-### 5. Secrets only from the environment
-
-Token signing must use `JWT_SECRET` from the environment. Remove the hardcoded fallback string in `authService.js`, `middleware/auth.js`, and the socket handshake. Refuse to boot in production when the secret is missing.
-
-### 6. Tighter login limits
-
-The current cap is 100 attempts per IP per 15 minutes. Drop login and register closer to 10 failures per 15 minutes per IP, and count failures per email as well, so one address cannot be guessed from many IPs.
+Roles are `user` (patient) and `partner` (doctor). The role is read from the user document, not from the token.
 
 ---
 
-## Adopt when accounts are created by staff
+## Where the pieces live
 
-These matter once an admin or seed path issues a password the user did not choose.
-
-- **`must_change_password`.** New or reset accounts start with the flag set. Middleware allows only change-password, logout, and `/auth/me` until the user sets a password that passes the validator. Then the flag clears.
-- **Random temporary passwords.** Generate them with `crypto.randomBytes`, at least 16 characters, at least two characters from each class you require, no look-alike characters (`0`, `O`, `1`, `l`, `I`). Do not build passwords from the phone number, the name, or a fixed string.
+| Layer | File | Job |
+|---|---|---|
+| Login and register screens | `frontend/src/pages/public/LoginPage.jsx`, `RegisterPage.jsx` | Collect email, password, and role tab. Register also runs the password checker before submit. |
+| Session in the React tree | `frontend/src/context/AuthContext.jsx` | Holds `user`, `doctor`, and the access token for this tab. Restores them after a reload. |
+| Access token store | `frontend/src/api/authToken.js` | Module memory only. Not `localStorage`. |
+| HTTP client | `frontend/src/api/axios.js` | Sends `Authorization: Bearer` and `withCredentials: true`. Refreshes once on `401`. |
+| Page guard | `frontend/src/components/common/ProtectedRoute.jsx` | Waits for restore, then allows `user` into `/app` and `partner` into `/partner`. |
+| Realtime | `frontend/src/context/SocketContext.jsx` | Opens Socket.IO with `auth: { token }` after the user is loaded. |
+| Routes | `backend/src/modules/auth/authRoutes.js` | `POST /register`, `POST /login`, `POST /refresh`, `POST /logout`, `GET /me`. |
+| Cookie | `backend/src/utils/authCookie.js` | Sets and reads `nirog_refresh`. |
+| Tokens | `backend/src/utils/jwt.js` | Signs and verifies with `JWT_SECRET` only. |
+| Sessions | `backend/src/models/UserSession.js` | One row per login. Stores the SHA-256 hash of the refresh token. |
+| Gate | `backend/src/middleware/auth.js` | `protect`, `authorize`, and `authenticateToken`. Socket.IO uses the same function. |
+| Passwords | `backend/src/utils/passwordValidator.js` and `backend/src/models/User.js` | Strength rules, bcrypt cost 10, `status`. |
+| Login lock | `backend/src/app.js` and `backend/src/utils/loginAttempts.js` | 10 failures per 15 minutes per IP, and per email. |
 
 ---
 
-## Leave out for this product
+## The two credentials
 
-| Control in the other standard | Why it stays out |
-|---|---|
-| Multi-dashboard role matrix (`main`, `sales`, `loans`, …) | This API has two roles, `user` and `partner`. Login already rejects the wrong tab. |
-| Designation permission tables and `x-simulate-role` | No admin impersonation and no facility permission codes. `authorize('partner')` plus `req.user._id` scoping is the right size. |
-| Forced single device (`409` + takeover) | Patients and doctors use a phone and a laptop. Offer “log out other devices” from the session table instead of blocking a second login. |
-| Email OTP on every login | Useful later as optional MFA for clinical data. The other product’s bypass list (vendor, agent, customer, admin) does not map to these roles. |
-| Session heartbeat as a security control | Updating `last_activity` helps support. It does not stop a stolen token. The session row does. |
+**Access token** (JSON body, then memory)
 
----
-
-## Request path after these changes
-
-```text
-Client                         protect                         Database
-  |  Authorization: Bearer        |                                |
-  |------------------------------>|                                |
-  |                               | verify signature + exp         |
-  |                               | load user by id                |
-  |                               |------------------------------->|
-  |         401 ACCOUNT_DISABLED  | status is disabled or deleted  |
-  |<------------------------------|                                |
-  |         401 SESSION_TERMINATED| sid missing or inactive        |
-  |<------------------------------|                                |
-  |         403 PASSWORD_CHANGE   | must_change_password           |
-  |<------------------------------|                                |
-  |         next handler          | role from user row             |
-  |<------------------------------|                                |
+```json
+{ "id": "<userId>", "sid": "<sessionId>", "typ": "access", "iat": 0, "exp": 0 }
 ```
 
-Token claims to add, beyond today’s `{ id }`: `sid`, `role` only as a hint (the database role still wins), `iat`, and `exp`. Do not put the token in a query string. Socket.IO should send the same bearer token in the handshake and run the same session check.
+Default life is `15m` (`ACCESS_TOKEN_EXPIRY`). The API accepts it only as `Authorization: Bearer`. It is not stored in `localStorage` and not put in the query string.
+
+**Refresh token** (cookie only)
+
+```json
+{ "id": "<userId>", "sid": "<sessionId>", "typ": "refresh", "iat": 0, "exp": 0 }
+```
+
+Default life is `5d` (`REFRESH_TOKEN_EXPIRY`). The controller deletes it from the JSON body and sets:
+
+```http
+Set-Cookie: nirog_refresh=<jwt>; HttpOnly; Path=/api/auth; Max-Age=<refresh lifetime>
+```
+
+`HttpOnly` means page script cannot read `document.cookie`. The browser attaches the cookie only to `/api/auth/*` (`/login`, `/register`, `/refresh`, `/logout`). In development the cookie is `SameSite=Lax` and not `Secure`. In production it is `Secure` and `SameSite=None`.
+
+The database stores `sha256(refreshToken)`, not the raw JWT. A refresh JWT that does not match that hash deactivates the session.
+
+---
+
+## Login
+
+```text
+LoginPage
+  |  POST /api/auth/login  { email, password, role }
+  |  withCredentials: true
+  v
+authLimiter (10 failed attempts / 15 min / IP)
+  v
+authService.login
+  |  email lock: 10 failures / 15 min  -> 429 LOGIN_LOCKED
+  |  unknown email or bad password     -> 401 Invalid email or password
+  |  status disabled or deleted        -> 401 ACCOUNT_DISABLED / ACCOUNT_DELETED
+  |  role tab does not match account   -> 403
+  |  bcrypt.compare on the hash
+  |  create UserSession, sign both tokens
+  v
+Response
+  |  JSON: { user, doctor, token }     token = access token
+  |  Set-Cookie: nirog_refresh
+  v
+AuthContext
+  |  setAccessToken(token) in memory
+  |  setUser / setDoctor
+  v
+Navigate to /app (patient) or /partner/dashboard (doctor)
+```
+
+Register is the same session step after the password checker and user create. A non-`partner` role is saved as `user`. The password hash is removed before the user object is returned (`select: false` plus `toPublicUser`).
+
+Each successful login creates a new session. An older session on another device stays active until it expires, that device logs out, or the password is changed.
+
+---
+
+## Reload
+
+Memory is empty after a refresh. `AuthContext` does this once on startup:
+
+1. `POST /api/auth/refresh`. The browser sends `nirog_refresh` because of `withCredentials`.
+2. The server checks the refresh JWT (`typ: refresh`), the session row (`isActive`, `expiresAt`, hash), and `user.status`.
+3. It updates `lastActivity` and returns a new access token. The refresh cookie is not rotated.
+4. The app stores that access token and calls `GET /api/auth/me`.
+5. `user` and `doctor` are set. `isAuthenticated` is true only when both the token and the user exist.
+
+While this runs, `ProtectedRoute` shows “Verifying session…”. If refresh or `/me` fails, memory is cleared and a protected page redirects to `/login`.
+
+---
+
+## A protected API call
+
+```text
+Page calls api.get('/orders/my')
+  v
+axios request interceptor
+  |  Authorization: Bearer <access token from memory>
+  v
+protect  (middleware/auth.js)
+  |  1. verify JWT with JWT_SECRET, typ must be access, sid must be an id
+  |  2. load User
+  |  3. status not active -> close that user's sessions, 401 ACCOUNT_DISABLED or ACCOUNT_DELETED
+  |  4. UserSession for sid must be active and unexpired, else 401 SESSION_TERMINATED
+  |  5. lastActivity updated without blocking the response
+  |  6. req.user = user; partner also gets req.doctor
+  v
+authorize('partner') when the route lists it
+  |  role comes from req.user.role
+  |  mismatch -> 403
+  v
+controller uses req.user._id so one patient does not read another patient's rows
+```
+
+If the access token is expired, axios gets `401`, calls `POST /api/auth/refresh` once, stores the new access token, and retries the original request. It does not do this for `/auth/login`, `/auth/register`, `/auth/refresh`, or `/auth/logout`. If refresh fails, it clears the memory token and sends the browser to `/login?expired=true` (except when the page is already `/login` or `/`).
+
+Socket.IO does not use the cookie. `SocketContext` passes the same access token in the handshake (`auth.token`). The server runs `authenticateToken`, then joins `user:<id>` and, for a doctor, `doctor:<id>`.
+
+---
+
+## Logout and password change
+
+**Logout** (`AuthContext.logout`): clear memory and user state, then `POST /api/auth/logout` with the access token and the refresh cookie. The server marks that session `isActive: false` and clears `nirog_refresh`. The access JWT can still have a valid signature; the session check rejects it with `SESSION_TERMINATED`.
+
+**Password change** (`PUT /api/users/password`, behind `protect`): the current password must match, the new password must pass `validatePassword` with that user's email, name, and phone, then bcrypt re-hashes on save. All of that user's sessions are set inactive and the refresh cookie is cleared. Settings then logs out and returns to `/login`.
+
+---
+
+## Password rules
+
+Register (`RegisterPage`) and change-password (`SettingsPage`) call `frontend/src/utils/passwordValidator.js`. The backend runs the same rules in `passwordValidator.js` and is the one that accepts or rejects.
+
+| Rule | Rejection |
+|---|---|
+| Shorter than 12 or longer than 128 | Length message. The User schema has the same limits. |
+| Contains `password`, `admin`, `qwerty`, `welcome`, `nirog`, or `nirogcare` | Common or blocked word |
+| Contains the email name, or a piece of it of 3+ characters | Email name |
+| Contains any 6-digit stretch of the phone number | Phone number |
+| Contains a name part of 3+ characters | Name |
+
+Plaintext is hashed with bcrypt, cost 10, only when `password` changes. It is not returned by the API.
+
+---
+
+## Limits and startup
+
+- `/api/auth/login` and `/api/auth/register`: 10 failed responses per IP per 15 minutes. Successful calls are not counted.
+- Login also counts failures per email in process memory. The 10th failure in 15 minutes returns `429` `LOGIN_LOCKED`. A successful login clears that email's count.
+- Production exits on boot when `JWT_SECRET` is missing. There is no hardcoded signing secret.
+
+---
+
+## Not in this build
+
+`must_change_password` and generated temporary passwords are not implemented. A second login does not kick the first device off. There is no email OTP and no permission table beyond `authorize('partner')` plus `req.user._id`.
