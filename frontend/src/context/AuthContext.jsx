@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/axios';
+import { getAccessToken, setAccessToken, onAccessToken } from '../api/authToken';
 import toast from 'react-hot-toast';
 
 const AuthContext = createContext();
@@ -7,44 +8,48 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [doctor, setDoctor] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem('nirog_token') || null);
+  const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Load user profile on initial mount if token exists
-  useEffect(() => {
-    const fetchUser = async () => {
-      if (!token) {
-        setLoading(false);
-        return;
-      }
+  useEffect(() => onAccessToken(setToken), []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const restoreSession = async () => {
       try {
-        const res = await api.get('/auth/me');
-        if (res.data.success) {
-          setUser(res.data.data.user);
-          setDoctor(res.data.data.doctor);
+        const res = await api.post('/auth/refresh');
+        if (cancelled || !res.data.success) return;
+
+        setAccessToken(res.data.data.token);
+        const me = await api.get('/auth/me');
+        if (cancelled || !me.data.success) return;
+
+        setUser(me.data.data.user);
+        setDoctor(me.data.data.doctor);
+      } catch {
+        if (!cancelled) {
+          setAccessToken(null);
+          setUser(null);
+          setDoctor(null);
         }
-      } catch (err) {
-        console.error('Failed to restore session:', err);
-        localStorage.removeItem('nirog_token');
-        setToken(null);
-        setUser(null);
-        setDoctor(null);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
-    fetchUser();
-  }, [token]);
+    restoreSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const login = async (email, password, role) => {
     try {
       const res = await api.post('/auth/login', { email, password, role });
       if (res.data.success) {
         const { user: userData, doctor: docData, token: authToken } = res.data.data;
-        localStorage.setItem('nirog_token', authToken);
-        setToken(authToken);
+        setAccessToken(authToken);
         setUser(userData);
         setDoctor(docData);
         toast.success(`Welcome back, ${userData.name}!`);
@@ -62,11 +67,10 @@ export const AuthProvider = ({ children }) => {
       const res = await api.post('/auth/register', userData);
       if (res.data.success) {
         const { user: newUser, doctor: docData, token: authToken } = res.data.data;
-        localStorage.setItem('nirog_token', authToken);
-        setToken(authToken);
+        setAccessToken(authToken);
         setUser(newUser);
         setDoctor(docData);
-        toast.success(`Account created successfully! Welcome to Nirog Care.`);
+        toast.success('Account created successfully! Welcome to Nirog Care.');
         return { success: true, user: newUser };
       }
     } catch (err) {
@@ -76,12 +80,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('nirog_token');
-    setToken(null);
+  const logout = ({ silent } = {}) => {
+    const currentToken = getAccessToken();
+    setAccessToken(null);
     setUser(null);
     setDoctor(null);
-    toast.success('Logged out successfully');
+    if (!silent) toast.success('Logged out successfully');
+
+    api.post('/auth/logout', {}, {
+      headers: currentToken ? { Authorization: `Bearer ${currentToken}` } : {}
+    }).catch(() => {});
   };
 
   const updateUser = (updatedUser) => {
@@ -106,7 +114,7 @@ export const AuthProvider = ({ children }) => {
         toast.success('Congratulations! Nirog Care Membership Activated!');
         return { success: true };
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to activate membership');
       return { success: false };
     }

@@ -6,6 +6,8 @@ import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { useAuth } from '../../context/AuthContext';
 import LanguageToggle from '../../components/layout/LanguageToggle';
+import { validatePassword } from '../../utils/passwordValidator';
+import toast from 'react-hot-toast';
 
 const RegisterPage = () => {
   const [searchParams] = useSearchParams();
@@ -38,6 +40,16 @@ const RegisterPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const passwordCheck = validatePassword(formData.password, {
+      email: formData.email,
+      name: formData.name,
+      phone: formData.phone
+    });
+    if (!passwordCheck.isValid) {
+      toast.error(passwordCheck.errors[0]);
+      return;
+    }
+
     setLoading(true);
     const res = await register({
       ...formData,
@@ -133,7 +145,7 @@ const RegisterPage = () => {
             />
 
             <Input
-              label="Password (min 6 chars)"
+              label="Password (at least 12 characters)"
               type="password"
               name="password"
               icon={Lock}

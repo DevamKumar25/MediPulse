@@ -365,10 +365,10 @@ const LandingPage = () => {
               <h5 className="font-bold text-white mb-3 uppercase tracking-wider">Demo Credentials</h5>
               <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700 space-y-1">
                 <p className="text-[11px]"><strong className="text-teal-400">User:</strong> user@nirogcare.com</p>
-                <p className="text-[11px]"><strong className="text-teal-400">Pass:</strong> User@123</p>
+                <p className="text-[11px]"><strong className="text-teal-400">Pass:</strong> Clinic#482916</p>
                 <div className="border-t border-slate-700 my-1"></div>
                 <p className="text-[11px]"><strong className="text-amber-400">Doctor:</strong> doctor@nirogcare.com</p>
-                <p className="text-[11px]"><strong className="text-amber-400">Pass:</strong> Doctor@123</p>
+                <p className="text-[11px]"><strong className="text-amber-400">Pass:</strong> Pulse#847291</p>
               </div>
             </div>
           </div>

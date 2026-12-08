@@ -49,13 +49,13 @@ const LoginPage = () => {
   const fillDemoUser = () => {
     setActiveTab('user');
     setEmail('user@nirogcare.com');
-    setPassword('User@123');
+    setPassword('Clinic#482916');
   };
 
   const fillDemoDoctor = () => {
     setActiveTab('partner');
     setEmail('doctor@nirogcare.com');
-    setPassword('Doctor@123');
+    setPassword('Pulse#847291');
   };
 
   return (

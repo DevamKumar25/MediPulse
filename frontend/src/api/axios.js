@@ -1,16 +1,17 @@
 import axios from 'axios';
+import { getAccessToken, setAccessToken } from './authToken';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Request interceptor to attach JWT token
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('nirog_token');
+    const token = getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -19,21 +20,33 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor to handle 401 logout
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response && error.response.status === 401) {
-      // Don't auto-logout if on login or register endpoint
-      const isAuthUrl = error.config.url.includes('/auth/login') || error.config.url.includes('/auth/register');
-      if (!isAuthUrl) {
-        localStorage.removeItem('nirog_token');
-        localStorage.removeItem('nirog_user');
+  async (error) => {
+    const original = error.config;
+    const url = original?.url || '';
+    const isAuthUrl = url.includes('/auth/login')
+      || url.includes('/auth/register')
+      || url.includes('/auth/refresh')
+      || url.includes('/auth/logout');
+
+    if (error.response?.status === 401 && original && !isAuthUrl && !original._retry) {
+      original._retry = true;
+      try {
+        const res = await api.post('/auth/refresh');
+        const newToken = res.data?.data?.token;
+        if (!newToken) throw new Error('Missing access token');
+        setAccessToken(newToken);
+        original.headers.Authorization = `Bearer ${newToken}`;
+        return api(original);
+      } catch {
+        setAccessToken(null);
         if (window.location.pathname !== '/login' && window.location.pathname !== '/') {
           window.location.href = '/login?expired=true';
         }
       }
     }
+
     return Promise.reject(error);
   }
 );

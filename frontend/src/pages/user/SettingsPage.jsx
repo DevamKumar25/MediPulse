@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
+import { validatePassword } from '../../utils/passwordValidator';
 
 const SettingsPage = () => {
   const navigate = useNavigate();
@@ -31,13 +32,25 @@ const SettingsPage = () => {
     e.preventDefault();
     if (!currentPassword || !newPassword) return;
 
+    const passwordCheck = validatePassword(newPassword, {
+      email: user?.email,
+      name: user?.name,
+      phone: user?.phone
+    });
+    if (!passwordCheck.isValid) {
+      toast.error(passwordCheck.errors[0]);
+      return;
+    }
+
     setChangingPass(true);
     try {
       const res = await api.put('/users/password', { currentPassword, newPassword });
       if (res.data.success) {
-        toast.success('Password changed successfully');
+        toast.success('Password changed. Sign in again with the new password.');
         setCurrentPassword('');
         setNewPassword('');
+        logout({ silent: true });
+        navigate('/login');
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update password');
@@ -164,11 +177,14 @@ const SettingsPage = () => {
           <Input
             label="New Password"
             type="password"
-            placeholder="••••••••"
+            placeholder="At least 12 characters"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
           />
+          <p className="text-[11px] text-slate-400">
+            Use 12 to 128 characters. Do not include your name, email, phone number, or common words.
+          </p>
           <Button
             type="submit"
             variant="outline"
