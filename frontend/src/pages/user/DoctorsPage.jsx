@@ -1,18 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Search,
   ArrowLeft,
   Star,
-  Video,
-  Calendar,
-  Clock,
-  User,
-  ShieldCheck,
-  CheckCircle,
-  Stethoscope,
-  ChevronRight,
-  Info
+  Stethoscope
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -97,7 +88,7 @@ const DoctorsPage = () => {
         if (res.data.success) {
           setFamilyMembers(res.data.data);
         }
-      } catch (err) {
+      } catch {
         // silent
       }
     };
@@ -117,7 +108,7 @@ const DoctorsPage = () => {
           const firstOpen = res.data.data.slots.find((s) => !s.isBooked);
           if (firstOpen) setBookingTime(firstOpen.time);
         }
-      } catch (err) {
+      } catch {
         // Fallback to doctor's default slots
         if (bookingDoctor.slots) {
           setAvailableSlots(bookingDoctor.slots.map((s) => ({ time: s, isBooked: false })));

@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import api from '../api/axios';
+import { createContext, useContext, useState, useEffect } from 'react';
+import api, { refreshAccessToken } from '../api/axios';
 import { getAccessToken, setAccessToken, onAccessToken } from '../api/authToken';
 import toast from 'react-hot-toast';
 
@@ -18,10 +18,9 @@ export const AuthProvider = ({ children }) => {
 
     const restoreSession = async () => {
       try {
-        const res = await api.post('/auth/refresh');
-        if (cancelled || !res.data.success) return;
+        const refreshedToken = await refreshAccessToken();
+        if (cancelled || !refreshedToken) return;
 
-        setAccessToken(res.data.data.token);
         const me = await api.get('/auth/me');
         if (cancelled || !me.data.success) return;
 

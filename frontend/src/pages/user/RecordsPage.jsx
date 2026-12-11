@@ -1,19 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
-  FileSpreadsheet,
   FileText,
-  Activity,
   Plus,
   Trash2,
   Printer,
   Upload,
-  Calendar,
-  Clock,
-  TrendingUp,
-  Download,
-  Heart,
-  Droplet,
-  Scale
+  Download
 } from 'lucide-react';
 import {
   LineChart,
@@ -26,17 +18,14 @@ import {
 } from 'recharts';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
-import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
 import EmptyState from '../../components/common/EmptyState';
 import api from '../../api/axios';
-import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import toast from 'react-hot-toast';
 
 const RecordsPage = () => {
-  const { user } = useAuth();
   const { statsTrigger } = useSocket();
 
   const [activeTab, setActiveTab] = useState('prescriptions'); // 'prescriptions', 'files', 'vitals'
@@ -113,7 +102,7 @@ const RecordsPage = () => {
         setFileTitle('');
         fetchData();
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to upload file');
     } finally {
       setUploadingFile(false);
@@ -126,7 +115,7 @@ const RecordsPage = () => {
       await api.delete(`/files/${id}`);
       toast.success('File deleted');
       setFiles((prev) => prev.filter((f) => f._id !== id));
-    } catch (err) {
+    } catch {
       toast.error('Failed to delete file');
     }
   };
@@ -142,7 +131,7 @@ const RecordsPage = () => {
         setVitalModalOpen(false);
         fetchData();
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to save vital reading');
     } finally {
       setSavingVital(false);
@@ -154,7 +143,7 @@ const RecordsPage = () => {
       await api.delete(`/vitals/${id}`);
       toast.success('Record removed');
       setVitals((prev) => prev.filter((v) => v._id !== id));
-    } catch (err) {
+    } catch {
       toast.error('Failed to remove record');
     }
   };

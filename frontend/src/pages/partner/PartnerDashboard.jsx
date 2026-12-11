@@ -1,19 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Clock,
   Star,
-  Users,
   Video,
   AlertCircle,
   CheckCircle,
   XCircle,
   ChevronRight,
-  TrendingUp,
-  Stethoscope,
-  BellRing,
-  ArrowRight
+  TrendingUp
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -41,7 +37,6 @@ const PartnerDashboard = () => {
   });
 
   const [recentAppointments, setRecentAppointments] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   // Fee toggles state
   const [fees, setFees] = useState({
@@ -73,8 +68,6 @@ const PartnerDashboard = () => {
       }
     } catch (err) {
       console.error('Failed to load doctor dashboard data:', err);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -88,19 +81,8 @@ const PartnerDashboard = () => {
     try {
       await api.put('/doctors/me/toggles', updated);
       toast.success(`${type.toUpperCase()} consultation ${checked ? 'enabled' : 'disabled'}`);
-    } catch (err) {
+    } catch {
       toast.error('Failed to update toggle');
-    }
-  };
-
-  const handleUpdateFee = async (type, amount) => {
-    const updated = { ...fees, [type]: Number(amount) };
-    setFees(updated);
-    try {
-      await api.put('/doctors/me/fees', updated);
-      toast.success(`${type.toUpperCase()} fee updated to ₹${amount}`);
-    } catch (err) {
-      toast.error('Failed to update fee');
     }
   };
 

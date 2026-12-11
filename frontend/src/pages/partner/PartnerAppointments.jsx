@@ -1,16 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CalendarDays,
-  Search,
   CheckCircle,
   XCircle,
-  Clock,
-  Filter,
-  Check,
-  ChevronRight,
-  Eye,
-  FileEdit
+  Check
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -23,7 +17,7 @@ import toast from 'react-hot-toast';
 
 const PartnerAppointments = () => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const initialStatus = searchParams.get('status') || searchParams.get('filter') || 'All';
 
   const [selectedTab, setSelectedTab] = useState(initialStatus);
@@ -73,7 +67,7 @@ const PartnerAppointments = () => {
         toast.success(`Appointment status updated to ${status}`);
         fetchAppointments();
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to update appointment status');
     }
   };

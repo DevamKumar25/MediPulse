@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Tag, ShieldCheck, Check } from 'lucide-react';
+import { useState } from 'react';
+import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Tag, ShieldCheck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import Button from '../common/Button';
@@ -14,7 +14,6 @@ const CartDrawer = () => {
     updateQuantity,
     removeFromCart,
     clearCart,
-    subtotal,
     mrpTotal,
     regularDiscount,
     memberDiscount,

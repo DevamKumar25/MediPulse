@@ -1,17 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Calendar,
   Clock,
-  Video,
   FileText,
-  AlertCircle,
-  XCircle,
-  CheckCircle,
-  ArrowRight,
-  Printer,
-  Download,
-  Stethoscope,
-  Filter
+  Printer
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';

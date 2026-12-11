@@ -1,18 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  Calendar,
-  Clock,
   Printer,
   FilePlus,
   FileText,
   AlertTriangle,
   CheckCircle,
-  XCircle,
   Trash2,
   Plus,
-  Search,
   Check
 } from 'lucide-react';
 import Card from '../../components/common/Card';
@@ -78,7 +74,7 @@ const PartnerAppointmentDetail = () => {
         toast.success(`Appointment marked as ${newStatus}`);
         setAppointment(res.data.data);
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to update status');
     }
   };
@@ -90,7 +86,7 @@ const PartnerAppointmentDetail = () => {
         toast.success(`Cancellation request ${action}d`);
         fetchAppointmentDetail();
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to handle cancellation');
     }
   };

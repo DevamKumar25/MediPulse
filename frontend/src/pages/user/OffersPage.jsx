@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Tag, Copy, Check, Percent, Sparkles } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Tag, Copy, Check } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import api from '../../api/axios';
@@ -8,7 +8,6 @@ import toast from 'react-hot-toast';
 
 const OffersPage = () => {
   const [coupons, setCoupons] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [copiedCode, setCopiedCode] = useState('');
   const { applyCoupon, setIsCartOpen } = useCart();
 
@@ -21,8 +20,6 @@ const OffersPage = () => {
         }
       } catch (err) {
         console.error('Failed to load coupons:', err);
-      } finally {
-        setLoading(false);
       }
     };
     fetchCoupons();

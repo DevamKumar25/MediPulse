@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   User,
@@ -14,8 +14,7 @@ import {
   HelpCircle,
   ChevronRight,
   MapPin,
-  LogOut,
-  Sparkles
+  LogOut
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import LanguageToggle from '../../components/layout/LanguageToggle';
@@ -24,7 +23,7 @@ import { useLanguage } from '../../context/LanguageContext';
 
 const MorePage = () => {
   const { user, logout } = useAuth();
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [city, setCity] = useState(user?.city || 'New Delhi');

@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, Search, ChevronRight, Calendar, User, Phone, MapPin } from 'lucide-react';
+import { Users, ChevronRight } from 'lucide-react';
 import Card from '../../components/common/Card';
-import Button from '../../components/common/Button';
 import SearchBar from '../../components/common/SearchBar';
 import EmptyState from '../../components/common/EmptyState';
 import api from '../../api/axios';

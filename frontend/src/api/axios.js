@@ -20,6 +20,27 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+let refreshPromise = null;
+
+export const refreshAccessToken = async () => {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post('/auth/refresh')
+      .then((res) => {
+        const newToken = res.data?.data?.token;
+        if (!res.data?.success || !newToken) {
+          throw new Error('Missing access token');
+        }
+        setAccessToken(newToken);
+        return newToken;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+};
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -33,10 +54,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && original && !isAuthUrl && !original._retry) {
       original._retry = true;
       try {
-        const res = await api.post('/auth/refresh');
-        const newToken = res.data?.data?.token;
-        if (!newToken) throw new Error('Missing access token');
-        setAccessToken(newToken);
+        const newToken = await refreshAccessToken();
         original.headers.Authorization = `Bearer ${newToken}`;
         return api(original);
       } catch {

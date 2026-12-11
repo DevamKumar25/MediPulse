@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { HelpCircle, PhoneCall, Mail, ChevronDown, MessageSquare, Send, CheckCircle2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { HelpCircle, PhoneCall, ChevronDown, MessageSquare, Send } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
-import Input from '../../components/common/Input';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 
@@ -19,7 +18,7 @@ const HelpSupportPage = () => {
         if (res.data.success) {
           setFaqs(res.data.data);
         }
-      } catch (err) {
+      } catch {
         // silent
       }
     };

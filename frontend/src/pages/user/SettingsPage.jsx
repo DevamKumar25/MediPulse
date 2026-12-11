@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Settings, Lock, Globe, Bell, LogOut, Shield } from 'lucide-react';
+import { useState } from 'react';
+import { Settings, Lock, Globe, Bell, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -65,7 +65,7 @@ const SettingsPage = () => {
     try {
       await api.put('/users/profile', { notificationPreferences: updated });
       toast.success('Notification preferences updated');
-    } catch (err) {
+    } catch {
       // silent
     }
   };

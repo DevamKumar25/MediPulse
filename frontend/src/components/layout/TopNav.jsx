@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Bell,
   ShoppingCart,
@@ -8,24 +8,18 @@ import {
   User,
   LogOut,
   Settings,
-  Calendar,
-  CheckCircle2,
-  FileText,
-  AlertCircle
+  CheckCircle2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useSocket } from '../../context/SocketContext';
-import { useLanguage } from '../../context/LanguageContext';
 import LanguageToggle from './LanguageToggle';
 
 const TopNav = ({ title, showBack = false, onBack }) => {
   const navigate = useNavigate();
-  const location = useLocation();
   const { user, doctor, logout, role } = useAuth();
   const { cartCount, setIsCartOpen } = useCart();
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useSocket();
-  const { t } = useLanguage();
 
   const [selectedCity, setSelectedCity] = useState(user?.city || 'New Delhi');
   const [isCityOpen, setIsCityOpen] = useState(false);

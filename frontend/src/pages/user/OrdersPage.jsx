@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { Package, Truck, CheckCircle2, Clock, ArrowRight, FileText, MapPin } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Package, FileText, MapPin } from 'lucide-react';
 import Card from '../../components/common/Card';
-import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import EmptyState from '../../components/common/EmptyState';
 import api from '../../api/axios';

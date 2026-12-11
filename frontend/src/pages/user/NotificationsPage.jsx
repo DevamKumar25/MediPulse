@@ -1,6 +1,5 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, Calendar, FileText, Package, AlertCircle } from 'lucide-react';
+import { Bell, CheckCheck, Calendar, FileText, Package } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import EmptyState from '../../components/common/EmptyState';

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { User, Stethoscope, Award, Camera, Save, ArrowLeft, Star } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Award, Save, ArrowLeft, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -46,7 +46,7 @@ const PartnerProfilePage = () => {
         }
         toast.success('Doctor profile updated successfully');
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to update profile');
     } finally {
       setLoading(false);

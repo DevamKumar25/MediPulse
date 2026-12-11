@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Boxes, Plus, Trash2, Edit2, ArrowLeft, Pill, Search } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Boxes, Plus, Trash2, Edit2, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -80,7 +80,7 @@ const PartnerMedicinesCrud = () => {
       }
       setModalOpen(false);
       fetchMedicines();
-    } catch (err) {
+    } catch {
       toast.error('Failed to save medicine');
     } finally {
       setSubmitting(false);
@@ -93,7 +93,7 @@ const PartnerMedicinesCrud = () => {
       await api.delete(`/medicines/${id}`);
       toast.success('Medicine deleted');
       setMedicines((prev) => prev.filter((m) => m._id !== id));
-    } catch (err) {
+    } catch {
       toast.error('Failed to delete medicine');
     }
   };

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   FileText,
@@ -11,9 +10,7 @@ import {
   Settings,
   HelpCircle,
   LogOut,
-  ChevronRight,
-  ShieldCheck,
-  Stethoscope
+  ChevronRight
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import LanguageToggle from '../../components/layout/LanguageToggle';

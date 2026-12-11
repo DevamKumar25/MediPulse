@@ -1,18 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   FlaskConical,
-  Search,
   MapPin,
-  ShieldCheck,
-  Clock,
   Home,
-  CheckCircle,
-  Plus,
-  ArrowRight,
   Sparkles,
-  Calendar,
-  FileCheck,
-  Check
+  FileCheck
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';

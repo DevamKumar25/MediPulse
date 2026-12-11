@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { User, Mail, Phone, Calendar, MapPin, Camera, Save, ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
+import { User, Phone, MapPin, Camera, Save, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -32,7 +32,7 @@ const ProfilePage = () => {
         updateUser(res.data.data);
         toast.success('Profile updated successfully');
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to update profile');
     } finally {
       setLoading(false);
@@ -55,7 +55,7 @@ const ProfilePage = () => {
         updateUser(res.data.data.user);
         toast.success('Avatar updated successfully');
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to upload avatar');
     } finally {
       setAvatarUploading(false);

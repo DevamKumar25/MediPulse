@@ -1,4 +1,3 @@
-import React from 'react';
 import { Video, Check, Clock, X, AlertCircle } from 'lucide-react';
 
 const Badge = ({

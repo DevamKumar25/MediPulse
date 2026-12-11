@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
-  Search,
   Upload,
   PhoneCall,
   Sparkles,
@@ -11,16 +10,11 @@ import {
   Plus,
   ArrowRight,
   TrendingDown,
-  Info,
-  Pill,
-  Leaf,
-  Activity,
-  HeartPulse
+  Pill
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import SearchBar from '../../components/common/SearchBar';
-import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { CardSkeleton } from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Users, Plus, Trash2, Edit2, ArrowLeft, Heart } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Users, Plus, Trash2, Edit2, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -73,7 +73,7 @@ const FamilyPage = () => {
       }
       setModalOpen(false);
       fetchFamily();
-    } catch (err) {
+    } catch {
       toast.error('Failed to save family member');
     } finally {
       setSubmitting(false);
@@ -86,7 +86,7 @@ const FamilyPage = () => {
       await api.delete(`/family/${id}`);
       toast.success('Family member removed');
       setMembers((prev) => prev.filter((m) => m._id !== id));
-    } catch (err) {
+    } catch {
       toast.error('Failed to remove member');
     }
   };

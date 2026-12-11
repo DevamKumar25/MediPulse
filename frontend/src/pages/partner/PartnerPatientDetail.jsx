@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, User, Phone, MapPin, Calendar, FileText, Activity, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, FileText } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
-import Button from '../../components/common/Button';
 import api from '../../api/axios';
 
 const PartnerPatientDetail = () => {
@@ -33,7 +32,7 @@ const PartnerPatientDetail = () => {
   if (loading) return <div className="py-12 text-center text-xs text-slate-400">Loading patient history...</div>;
   if (!data || !data.patient) return <div className="py-12 text-center text-xs text-slate-500">Patient records not found.</div>;
 
-  const { patient, appointments = [], prescriptions = [], files = [], vitals = [] } = data;
+  const { patient, appointments = [], prescriptions = [], files = [] } = data;
 
   return (
     <div className="space-y-6 max-w-3xl mx-auto pb-8">

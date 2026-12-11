@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Mail, Lock, User, Phone, Stethoscope, Award, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, User, Phone, Stethoscope, ArrowRight, ShieldCheck } from 'lucide-react';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';

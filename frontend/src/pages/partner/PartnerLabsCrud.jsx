@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { TestTubes, Plus, Trash2, Edit2, ArrowLeft, FlaskConical } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { TestTubes, Plus, Trash2, Edit2, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -87,7 +87,7 @@ const PartnerLabsCrud = () => {
       }
       setModalOpen(false);
       fetchTests();
-    } catch (err) {
+    } catch {
       toast.error('Failed to save lab test');
     } finally {
       setSubmitting(false);
@@ -100,7 +100,7 @@ const PartnerLabsCrud = () => {
       await api.delete(`/labs/tests/${id}`);
       toast.success('Lab test deleted');
       setTests((prev) => prev.filter((t) => t._id !== id));
-    } catch (err) {
+    } catch {
       toast.error('Failed to delete lab test');
     }
   };

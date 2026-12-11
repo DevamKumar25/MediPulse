@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Mail, Lock, User, Stethoscope, ShieldCheck, ArrowRight } from 'lucide-react';
 import Logo from '../../components/common/Logo';

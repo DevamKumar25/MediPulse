@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import toast from 'react-hot-toast';
 import { useAuth } from './AuthContext';
@@ -7,7 +7,7 @@ import api from '../api/axios';
 const SocketContext = createContext();
 
 export const SocketProvider = ({ children }) => {
-  const { token, user, role } = useAuth();
+  const { token, user } = useAuth();
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -22,7 +22,7 @@ export const SocketProvider = ({ children }) => {
         setNotifications(res.data.data.notifications);
         setUnreadCount(res.data.data.unreadCount);
       }
-    } catch (err) {
+    } catch {
       // silently fail if offline
     }
   }, [token]);
@@ -65,7 +65,7 @@ export const SocketProvider = ({ children }) => {
       setNotifications((prev) => [notification, ...prev]);
       setUnreadCount((prev) => prev + 1);
       toast(
-        (t) => (
+        () => (
           <div className="flex flex-col gap-1">
             <span className="font-semibold text-teal-800 text-sm">{notification.title}</span>
             <span className="text-xs text-slate-600">{notification.message}</span>
@@ -95,7 +95,7 @@ export const SocketProvider = ({ children }) => {
     });
 
     // Real-time Event: prescription:issued (for Patient)
-    newSocket.on('prescription:issued', (data) => {
+    newSocket.on('prescription:issued', () => {
       toast.success('Prescription Issued by your doctor! View in Records.', {
         duration: 7000,
         icon: '📋'
@@ -104,7 +104,7 @@ export const SocketProvider = ({ children }) => {
     });
 
     // Real-time Event: appointment cancellation requested/handled
-    newSocket.on('appointment:cancellationRequested', (data) => {
+    newSocket.on('appointment:cancellationRequested', () => {
       toast('Patient requested appointment cancellation', { icon: '⚠️', duration: 6000 });
       setStatsTrigger((prev) => prev + 1);
       fetchNotifications();
