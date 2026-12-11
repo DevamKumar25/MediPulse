@@ -8,12 +8,13 @@ const {
   updateOrderStatus
 } = require('./orderController');
 const { protect, authorize } = require('../../middleware/auth');
+const { idempotency } = require('../../middleware/idempotency');
 const upload = require('../../middleware/upload');
 
 router.use(protect);
 
-router.post('/', createOrder);
-router.post('/upload-prescription', upload.single('prescription'), uploadPrescriptionOrder);
+router.post('/', idempotency(), createOrder);
+router.post('/upload-prescription', idempotency(), upload.single('prescription'), uploadPrescriptionOrder);
 router.get('/my', getMyOrders);
 router.get('/:id', getOrderById);
 router.put('/:id/status', authorize('partner'), updateOrderStatus);

@@ -7,10 +7,11 @@ const {
   getPrescriptionById
 } = require('./prescriptionController');
 const { protect, authorize } = require('../../middleware/auth');
+const { idempotency } = require('../../middleware/idempotency');
 
 router.use(protect);
 
-router.post('/', authorize('partner'), createPrescription);
+router.post('/', authorize('partner'), idempotency(), createPrescription);
 router.get('/user', getUserPrescriptions);
 router.get('/doctor', authorize('partner'), getDoctorPrescriptions);
 router.get('/:id', getPrescriptionById);
