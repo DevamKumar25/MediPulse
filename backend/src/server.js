@@ -12,8 +12,8 @@ initSocket(server);
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
-  if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
-    console.error('JWT_SECRET is required in production');
+  if (process.env.NODE_ENV === 'production' && (!process.env.JWT_PRIVATE_KEY || !process.env.JWT_PUBLIC_KEY)) {
+    console.error('JWT_PRIVATE_KEY and JWT_PUBLIC_KEY are required in production');
     process.exit(1);
   }
 

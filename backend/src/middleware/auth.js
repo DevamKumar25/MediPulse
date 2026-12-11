@@ -21,7 +21,7 @@ const authenticateToken = async (token) => {
   try {
     decoded = verifyToken(token);
   } catch (err) {
-    if (err.message && err.message.includes('JWT_SECRET')) {
+    if (err.message && (err.message.includes('JWT_PRIVATE_KEY') || err.message.includes('JWT_PUBLIC_KEY'))) {
       console.error(err.message);
     }
     throw authFailure('Not authorized to access this route. Invalid token.', 'INVALID_TOKEN');

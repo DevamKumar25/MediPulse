@@ -170,7 +170,8 @@ const refresh = async (refreshToken) => {
     throw new ServiceError('Session terminated. Please sign in again.', 401, 'SESSION_TERMINATED');
   }
 
-  if (session.refreshTokenHash !== hashToken(refreshToken)) {
+  const incomingHash = hashToken(refreshToken);
+  if (session.refreshTokenHash !== incomingHash) {
     session.isActive = false;
     await session.save();
     throw new ServiceError('Session terminated. Please sign in again.', 401, 'SESSION_TERMINATED');
@@ -193,11 +194,31 @@ const refresh = async (refreshToken) => {
     );
   }
 
-  session.lastActivity = new Date();
-  await session.save();
+  const claims = { id: user._id.toString(), sid: session._id.toString() };
+  const token = signAccessToken(claims);
+  const nextRefreshToken = signRefreshToken(claims);
+  const nextHash = hashToken(nextRefreshToken);
+
+  const rotated = await UserSession.findOneAndUpdate(
+    { _id: session._id, isActive: true, refreshTokenHash: incomingHash },
+    {
+      $set: {
+        refreshTokenHash: nextHash,
+        lastActivity: new Date(),
+        expiresAt: new Date(Date.now() + refreshTokenMs())
+      }
+    },
+    { new: true }
+  );
+
+  if (!rotated) {
+    await UserSession.updateOne({ _id: session._id }, { isActive: false });
+    throw new ServiceError('Session terminated. Please sign in again.', 401, 'SESSION_TERMINATED');
+  }
 
   return {
-    token: signAccessToken({ id: user._id.toString(), sid: session._id.toString() })
+    token,
+    refreshToken: nextRefreshToken
   };
 };
 

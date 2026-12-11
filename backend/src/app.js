@@ -8,6 +8,7 @@ require('dotenv').config();
 
 const apiRoutes = require('./routes');
 const errorHandler = require('./middleware/errorHandler');
+const { getJwks } = require('./utils/jwt');
 
 const app = express();
 
@@ -56,6 +57,11 @@ app.use('/api/auth/register', authLimiter);
 
 const uploadsDir = path.join(__dirname, '../uploads');
 app.use('/uploads', express.static(uploadsDir));
+
+app.get('/.well-known/jwks.json', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.json(getJwks());
+});
 
 app.use('/api', apiRoutes);
 

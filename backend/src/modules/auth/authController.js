@@ -33,12 +33,19 @@ exports.login = send(async (req, res) => {
   return { data, message: 'Login successful' };
 });
 
-// @desc    Issue a new access token from the refresh cookie
+// @desc    Issue a new access token and rotate the refresh cookie
 // @route   POST /api/auth/refresh
 // @access  Public (refresh cookie)
-exports.refresh = send(async (req) => {
-  const data = await authService.refresh(readRefreshCookie(req));
-  return { data, message: 'Session refreshed' };
+exports.refresh = send(async (req, res) => {
+  try {
+    const data = await authService.refresh(readRefreshCookie(req));
+    setRefreshCookie(res, data.refreshToken);
+    delete data.refreshToken;
+    return { data, message: 'Session refreshed' };
+  } catch (err) {
+    clearRefreshCookie(res);
+    throw err;
+  }
 });
 
 // @desc    End the current session
